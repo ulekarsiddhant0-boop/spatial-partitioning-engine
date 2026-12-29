@@ -44,9 +44,18 @@ If Raylib is installed and discoverable by CMake (`find_package(raylib)`), `spat
 - **SPACE**: Toggle between Quadtree and Brute Force $O(N^2)$ mode.
 - **T**: Toggle Quadtree boundary grid visualization.
 
-## Benchmarks
+## Benchmarks (Verified Linux Release CI)
 
-Historical single-frame GUI screenshots previously reported ~300–800 checks for 2,000 entities at 1200×800; those numbers reflected unaveraged VSync-capped single frames and predated the `1280x800` / `2500`-entity simulation and correctness fixes. Reproducible headless benchmark numbers (mean/p50/p95/p99) are produced by `spatial_bench` in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) on `ubuntu-latest`.
+From [GitHub Actions run `52563454313`](https://github.com/ulekarsiddhant0-boop/spatial-partitioning-engine/actions/runs/52563454313) (`ubuntu-latest`, GCC Release `-O3`, `2,500` entities, `1280×800`, 10 warmup + 60 measured frames, seed `1337`):
+
+| Metric | Brute Force $O(N^2)$ | Quadtree Pool | Comparison |
+|---|---:|---:|---:|
+| Mean step time | 2,945.89 µs | **1,015.47 µs** | **2.90× faster** |
+| p50 / p95 / p99 | 2,935.95 / 2,988.27 / 3,047.64 µs | **1,013.22 / 1,040.49 / 1,047.39 µs** | — |
+| Avg narrowphase checks | 3,123,750.00 | **529.32** | **99.98% reduction** |
+| `MAX_DEPTH` overflow entries | — | 0 | No UB (ASan+UBSan pass) |
+
+*Note: Over 70 simulated frames, small floating-point ordering differences yield 5,636 vs 5,704 cumulative collisions; exact single-step collision parity (including unequal radii) is asserted by `tests/test_quadtree.cpp` under ASan+UBSan (0.09s).*
 
 ## Known Limitations
 
