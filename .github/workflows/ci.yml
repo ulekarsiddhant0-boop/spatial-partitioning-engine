@@ -1,0 +1,26 @@
+name: C++ CI
+
+on:
+  push:
+    branches: [main, "fix/**", "feat/**"]
+  pull_request:
+
+jobs:
+  sanitizers-and-benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure and run unit tests with ASan + UBSan
+        run: |
+          cmake -S . -B build-san \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer"
+          cmake --build build-san --target spatial_tests
+          ctest --test-dir build-san --output-on-failure
+
+      - name: Configure release build and run headless benchmark
+        run: |
+          cmake -S . -B build-rel -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-rel --target spatial_bench
+          ./build-rel/spatial_bench --entities 2500 --warmup 10 --frames 60
